@@ -539,6 +539,14 @@
             max-width: 100%;
         }
 
+        .chip.mine {
+            align-self: flex-start;
+        }
+
+        .chip.theirs {
+            align-self: flex-end;
+        }
+
         .chip {
             align-self: center;
             padding: 5px 14px;
@@ -1813,12 +1821,12 @@
                     box.appendChild(voiceBubble(m));
                 } else if (m.kind === 'giveup') {
                     var g = document.createElement('div');
-                    g.className = 'chip giveup';
-                    g.textContent = '😕 الخصم مش عارف الإجابة';
+                    g.className = 'chip giveup ' + (m.from === me ? 'mine' : 'theirs');
+                    g.textContent = (m.from === me) ? '😕 انت مش عارف الإجابة' : '😕 الخصم مش عارف الإجابة';
                     box.appendChild(g);
                 } else if (m.kind === 'verdict') {
                     var c = document.createElement('div');
-                    c.className = 'chip ' + (m.verdict || 'no');
+                    c.className = 'chip ' + (m.verdict || 'no') + ' ' + (m.from === me ? 'mine' : 'theirs');
                     c.textContent = (m.verdict === 'no' ? '❌ لا' : m.verdict === 'close' ? '🔥 قربت'
                         : m.verdict === 'correct' ? '🏆 إجابة صحيحة'
                             : m.verdict === 'chance' ? '🔁 فرصة تانية' : '⏹️ إنهاء الجولة');
