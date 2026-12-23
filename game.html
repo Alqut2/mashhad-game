@@ -713,6 +713,46 @@
             font-variation-settings: 'FILL' 1;
         }
 
+        /* ================= «مش عارف الإجابة» ================= */
+        .giveup-btn {
+            width: 100%;
+            max-width: none;
+            padding: 10px;
+            border-radius: 14px;
+            font-size: .85rem;
+            background: #fff;
+            color: #8a6d00;
+            border: 2px dashed #ffd479;
+            display: none;
+            flex-shrink: 0;
+        }
+
+        .giveup-note {
+            display: none;
+            width: 100%;
+            background: #fff8e1;
+            border: 1px solid #ffecb3;
+            color: #8a6d00;
+            font-size: .8rem;
+            font-weight: 700;
+            border-radius: 14px;
+            padding: 12px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .chip.giveup {
+            background: #95a5a6;
+        }
+
+        .chip.chance {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+        }
+
+        .v-chance {
+            background: linear-gradient(135deg, #2ecc71, #1e8449);
+        }
+
         /* ================= شريط الجاهز ================= */
         .ready-bar {
             display: flex;
@@ -1296,7 +1336,16 @@
                 <button class="v-end" onclick="verdict('end')">إنهاء الجولة</button>
             </div>
 
+            <!-- وقت «مش عارف»: الحكم عنده زرارين بس -->
+            <div class="judge-actions" id="giveup-actions" style="display:none">
+                <button class="v-chance" id="chance-btn" onclick="verdict('chance')">فرصة تانية</button>
+                <button class="v-end" onclick="verdict('end')">إنهاء الجولة</button>
+            </div>
+
             <!-- شريط التخمين -->
+            <button class="giveup-btn" id="giveup-btn" onclick="sendGiveUp()">مش عارف الإجابة</button>
+            <p class="giveup-note" id="giveup-note">استنى الحكم يقرر...</p>
+
             <div class="guess-bar" id="guess-bar" style="display:none">
                 <button class="round-btn mic-btn" id="guess-mic" onclick="toggleGuessRecord()"><span class="material-symbols-outlined">mic</span></button>
                 <input id="guess-input" type="text" placeholder="اكتب اسم الفيلم هنا..." autocomplete="off">
@@ -1762,11 +1811,17 @@
                     box.appendChild(b);
                 } else if (m.kind === 'voice') {
                     box.appendChild(voiceBubble(m));
+                } else if (m.kind === 'giveup') {
+                    var g = document.createElement('div');
+                    g.className = 'chip giveup';
+                    g.textContent = '😕 الخصم مش عارف الإجابة';
+                    box.appendChild(g);
                 } else if (m.kind === 'verdict') {
                     var c = document.createElement('div');
                     c.className = 'chip ' + (m.verdict || 'no');
                     c.textContent = (m.verdict === 'no' ? '❌ لا' : m.verdict === 'close' ? '🔥 قربت'
-                        : m.verdict === 'correct' ? '🏆 إجابة صحيحة' : '⏹️ إنهاء الجولة');
+                        : m.verdict === 'correct' ? '🏆 إجابة صحيحة'
+                            : m.verdict === 'chance' ? '🔁 فرصة تانية' : '⏹️ إنهاء الجولة');
                     box.appendChild(c);
                 } else {
                     var s = document.createElement('div');
@@ -1780,15 +1835,29 @@
 
         /* ---------- الزراير ---------- */
         function renderControls(iAmJudge) {
-            var judgeBar = $('judge-actions'), guessBar = $('guess-bar');
             var judging = (S.phase === 'guess' && iAmJudge);
             var guessing = (S.phase === 'guess' && !iAmJudge && me === S.guesser);
-            judgeBar.style.display = judging ? 'grid' : 'none';
-            guessBar.style.display = guessing ? 'flex' : 'none';
+            var giving = !!(S.giveup) && S.phase === 'guess';   // الخصم داس «مش عارف»
+            var chanceLeft = giving && S.giveup.count < 2;      // الفرصة التانية لسه متاحة
+
+            $('judge-actions').style.display = (judging && !giving) ? 'grid' : 'none';
+            $('giveup-actions').style.display = (judging && giving) ? 'grid' : 'none';
+            $('giveup-actions').style.gridTemplateColumns = chanceLeft ? '1fr 1fr' : '1fr';
+            $('chance-btn').style.display = chanceLeft ? 'flex' : 'none';
+            $('guess-bar').style.display = (guessing && !giving) ? 'flex' : 'none';
+            $('giveup-btn').style.display = (guessing && !giving) ? 'flex' : 'none';
+            $('giveup-note').style.display = (guessing && giving) ? 'block' : 'none';
+
             if (guessing) {
                 $('guess-input').disabled = false;
                 $('guess-send').disabled = false;
             }
+        }
+
+        function sendGiveUp() {
+            if (!S || S.phase !== 'guess' || me !== S.guesser || S.giveup) return;
+            if (!ws || ws.readyState !== 1) { toast('الاتصال مش جاهز، استنى ثانية', 3000); return; }
+            ws.send(JSON.stringify({ type: 'giveup' }));
         }
 
         /* ================= مشغل المشهد ================= */
