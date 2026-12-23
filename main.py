@@ -165,6 +165,8 @@ class Room:
         self.winner: Optional[str] = None
         self.online: Dict[str, bool] = {}
         self.rematch: Dict[str, bool] = {}
+        self.giveup: Optional[dict] = None   # طلب «مش عارف الإجابة» الحالي
+        self.giveup_used = 0                 # كام مرة الخصم داس «مش عارف» في الجولة دي
         self.created_at = time.time()
         self.task: Optional[asyncio.Task] = None
         self.cleanup_task: Optional[asyncio.Task] = None
@@ -199,6 +201,8 @@ class Room:
 
     def start_round(self) -> None:
         self.phase = "record"
+        self.giveup = None
+        self.giveup_used = 0
         self.clip = None
         self.messages = []
         self.ready = {p: False for p in self.players}
@@ -225,6 +229,8 @@ class Room:
             "winner": self.winner,
             "online": self.online,
             "rematch": self.rematch,
+            "giveup": self.giveup,
+            "giveup_used": self.giveup_used,
         }
 
 
@@ -237,6 +243,8 @@ def reset_to_lobby(room: Room, keep: Optional[List[str]] = None) -> None:
     room.ready = {p: False for p in room.players}
     room.online = {p: room.online.get(p, False) for p in room.players}
     room.rematch = {}
+    room.giveup = None
+    room.giveup_used = 0
     room.round_no = 1
     room.deciding = False
     room.winner = None
@@ -600,8 +608,21 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, player_name: st
                     pass
                 return
 
+            elif mtype == "giveup":
+                # الخصم مش عارف الإجابة: بنقفل الكتابة عليه والحكم بيقرر
+                if room.phase != "guess" or sender != room.guesser:
+                    continue
+                if room.giveup or room.giveup_used >= 2:
+                    continue
+                room.giveup_used += 1
+                room.giveup = {"count": room.giveup_used, "by": sender}
+                push_message(room, {"kind": "giveup", "from": sender})
+                await manager.send_state(room)
+
             elif mtype == "guess":
                 if room.phase != "guess" or sender != room.guesser:
+                    continue
+                if room.giveup:
                     continue
                 text = (data.get("text") or "").strip()[:160]
                 if not text:
@@ -613,6 +634,18 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, player_name: st
                 if room.phase != "guess" or sender != room.judge:
                     continue
                 verdict = data.get("verdict")
+                if room.giveup:
+                    # وقت «مش عارف» مفيش غير فرصة تانية (مرة واحدة) أو إنهاء
+                    if verdict == "chance" and room.giveup.get("count", 0) < 2:
+                        room.giveup = None
+                        push_message(room, {"kind": "verdict", "from": sender,
+                                            "verdict": "chance", "text": "فرصة تانية"})
+                        await manager.send_state(room)
+                    elif verdict == "end":
+                        push_message(room, {"kind": "verdict", "from": sender, "verdict": "end",
+                                            "text": "إنهاء الجولة"})
+                        await end_round(room, winner=room.judge, reason="end")
+                    continue
                 if verdict in ("no", "close"):
                     push_message(room, {"kind": "verdict", "from": sender, "verdict": verdict,
                                         "text": "لا" if verdict == "no" else "قربت"})
