@@ -1313,7 +1313,8 @@
                 <h3 id="rounds-won">—</h3>
             </div>
             <div class="result-actions">
-                <button class="btn-primary" onclick="leaveAndReload()"><span class="material-symbols-outlined">replay</span> نلعب تاني</button>
+                <button class="btn-primary" id="rematch-btn" onclick="askRematch()"><span class="material-symbols-outlined">replay</span> نلعب تاني</button>
+                <p id="rematch-note" style="font-size:.8rem;font-weight:700;color:#d81b60;min-height:18px"></p>
                 <button class="btn-secondary" onclick="leaveAndReload()"><span class="material-symbols-outlined">home</span> خروج للرئيسية</button>
             </div>
         </section>
@@ -1623,6 +1624,12 @@
         /* ================= الرسم ================= */
         function render() {
             if (!S) return;
+            // مباراة جديدة بدأت (أو الخصم خرج والغرفة رجعت تنتظر): بنرجع لشاشة اللعب
+            if (gameOverShown && S.phase !== 'game_over') {
+                gameOverShown = false;
+                lastResultKey = '';
+                showScreen('gameplay-screen');
+            }
             var judge = S.judge, guesser = S.guesser;
             var iAmJudge = !!judge && me === judge;
             var opp = (S.players || []).filter(function (p) { return p !== me; })[0] || 'الخصم';
@@ -1652,6 +1659,7 @@
             if (S.countdown) handleCountdown();
             handleRoundResult();
             handleGameOver();
+            renderRematch();
         }
 
         /* ---------- كارت المشهد ---------- */
@@ -1983,6 +1991,29 @@
             ov.classList.add('show');
         }
 
+        /* ================= مباراة جديدة ================= */
+        function renderRematch() {
+            if (S.phase !== 'game_over') return;
+            var opp = (S.players || []).filter(function (p) { return p !== me; })[0] || 'الخصم';
+            var mine = !!(S.rematch && S.rematch[me]);
+            var theirs = !!(S.rematch && S.rematch[opp]);
+            var b = $('rematch-btn');
+            if (b) {
+                b.disabled = mine;
+                b.innerHTML = '<span class="material-symbols-outlined">replay</span> ' +
+                    (mine ? 'مستنيين الخصم...' : 'نلعب تاني');
+            }
+            var note = $('rematch-note');
+            if (note) note.textContent = (theirs && !mine) ? 'الخصم عايز يلعب تاني 👀' : '';
+        }
+
+        function askRematch() {
+            if (!ws || ws.readyState !== 1) { leaveAndReload(); return; }
+            ws.send(JSON.stringify({ type: 'rematch' }));
+            $('rematch-btn').disabled = true;
+            $('rematch-btn').innerHTML = '<span class="material-symbols-outlined">replay</span> مستنيين الخصم...';
+        }
+
         /* ================= نهاية المباراة ================= */
         function handleGameOver() {
             if (S.phase !== 'game_over' || gameOverShown) return;
@@ -2235,10 +2266,7 @@
 
         function withdrawGame() {
             if (confirm('متأكد إنك عايز تنسحب من المباراة؟')) {
-                net.userClosed = true;
-                clearSession();
-                if (ws) ws.close();
-                location.reload();
+                leaveAndReload();
             }
         }
 
@@ -2246,8 +2274,13 @@
         function leaveAndReload() {
             net.userClosed = true;
             clearSession();
-            if (ws) ws.close();
-            location.reload();
+            try {
+                if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'leave' }));
+            } catch (e) { }
+            setTimeout(function () {
+                try { if (ws) ws.close(); } catch (e) { }
+                location.reload();
+            }, 150);
         }
 
         /* ================= التهيئة ================= */
