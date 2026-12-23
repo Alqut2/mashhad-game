@@ -25,6 +25,7 @@ COUNTDOWN_LEAD_MS = 900             # مهلة قبل ما العد يبدأ (ا
 COUNTDOWN_SECONDS = 3               # 3 2 1 وبعدها المشهد بيشتغل لوحده
 ROUND_PAUSE_SECONDS = 4.5           # شاشة نتيجة الجولة قبل ما الجولة اللي بعدها تبدأ
 EMPTY_ROOM_TTL = 120                # لو الاتنين قفلوا، الغرفة بتستنى دقيقتين (تحديث الصفحة ميكسرهاش)
+SEAT_GRACE = int(os.environ.get("SEAT_GRACE_SECONDS", "90"))  # مكان اللاعب بيفضل محفوظ كام ثانية بعد ما يقفل
 MAX_MESSAGES = 300                  # سقف رسايل الجولة عشان الذاكرة
 
 app = FastAPI()
@@ -163,9 +164,11 @@ class Room:
         self.last_result: Optional[dict] = None
         self.winner: Optional[str] = None
         self.online: Dict[str, bool] = {}
+        self.rematch: Dict[str, bool] = {}
         self.created_at = time.time()
         self.task: Optional[asyncio.Task] = None
         self.cleanup_task: Optional[asyncio.Task] = None
+        self.seat_tasks: Dict[str, asyncio.Task] = {}
 
     # ---------- الدور ----------
     @property
@@ -221,7 +224,41 @@ class Room:
             "last_result": self.last_result,
             "winner": self.winner,
             "online": self.online,
+            "rematch": self.rematch,
         }
+
+
+def reset_to_lobby(room: Room, keep: Optional[List[str]] = None) -> None:
+    """بنرجّع الغرفة للانتظار: مباراة جديدة من الأول (نقط صفر، جولة ١، مفيش مشهد)."""
+    if room.task and not room.task.done():
+        room.task.cancel()
+    room.players = list(keep if keep is not None else room.players)
+    room.scores = {p: 0 for p in room.players}
+    room.ready = {p: False for p in room.players}
+    room.online = {p: room.online.get(p, False) for p in room.players}
+    room.rematch = {}
+    room.round_no = 1
+    room.deciding = False
+    room.winner = None
+    room.phase = "waiting"
+    room.clip = None
+    room.messages = []
+    room.countdown = None
+    room.last_result = None
+    purge_room_clips(room.id)
+
+
+def drop_seat(room: Room, name: str) -> bool:
+    """بنفك مكان اللاعب اللي مشي خلاص، والغرفة بترجع تنتظر لاعب تاني."""
+    if name not in room.players:
+        return False
+    room.players.remove(name)
+    room.scores.pop(name, None)
+    room.ready.pop(name, None)
+    room.online.pop(name, None)
+    room.rematch.pop(name, None)
+    reset_to_lobby(room)
+    return True
 
 
 class ConnectionManager:
@@ -341,6 +378,27 @@ def push_message(room: Room, msg: dict) -> None:
     room.messages.append(msg)
     if len(room.messages) > MAX_MESSAGES:
         del room.messages[: len(room.messages) - MAX_MESSAGES]
+
+
+def schedule_seat_drop(room: Room, name: str) -> None:
+    """بنسيب مكان اللاعب محفوظ شوية (عشان تحديث الصفحة)، وبعد كده بنفكه لو مرجعش."""
+    if name not in room.players:
+        return
+    old = room.seat_tasks.get(name)
+    if old and not old.done():
+        old.cancel()
+
+    async def runner():
+        try:
+            await asyncio.sleep(SEAT_GRACE)
+            if manager.connections.get(room.id, {}).get(name):
+                return
+            if drop_seat(room, name):
+                await manager.send_state(room)
+        except asyncio.CancelledError:
+            return
+
+    room.seat_tasks[name] = asyncio.create_task(runner())
 
 
 # ================= رفع المقاطع =================
@@ -481,6 +539,10 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, player_name: st
     if room.cleanup_task and not room.cleanup_task.done():
         room.cleanup_task.cancel()
         room.cleanup_task = None
+    seat_task = room.seat_tasks.get(player_name)
+    if seat_task and not seat_task.done():
+        seat_task.cancel()
+        room.seat_tasks.pop(player_name, None)
 
     manager.attach(room, player_name, websocket)
 
@@ -488,6 +550,7 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, player_name: st
         room.start_round()
     await manager.send_state(room)
 
+    net_left = [False]   # اللاعب قفل بنفسه؟ (ساعتها بنفك مكانه فورًا مش بعد مهلة)
     try:
         while True:
             raw = await websocket.receive_text()
@@ -515,6 +578,27 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, player_name: st
                 if room.phase == "record":
                     room.ready[sender] = False
                     await manager.send_state(room)
+
+            elif mtype == "rematch":
+                # مباراة جديدة بنفس الغرفة: لازم الاتنين يدوسوا «نلعب تاني»
+                if room.phase != "game_over":
+                    continue
+                room.rematch[sender] = True
+                if len(room.players) == 2 and all(room.rematch.get(p) for p in room.players):
+                    reset_to_lobby(room)
+                    room.start_round()
+                await manager.send_state(room)
+
+            elif mtype == "leave":
+                # اللاعب قفل بنفسه: بنفك مكانه على طول عشان حد تاني يدخل الغرفة
+                net_left[0] = True
+                if drop_seat(room, sender):
+                    await manager.send_state(room)
+                try:
+                    await websocket.close()
+                except Exception:
+                    pass
+                return
 
             elif mtype == "guess":
                 if room.phase != "guess" or sender != room.guesser:
@@ -553,6 +637,13 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, player_name: st
     finally:
         manager.detach(room, player_name, websocket)
         if room.id in manager.rooms:
+            # لو اللاعب عنده اتصال تاني مفتوح (تاب تاني) مش بنلمس مكانه
+            still_here = bool(manager.connections.get(room.id, {}).get(player_name))
+            if not still_here:
+                if net_left[0]:
+                    drop_seat(room, player_name)
+                else:
+                    schedule_seat_drop(room, player_name)
             await manager.broadcast(room.id, {"type": "state", **{k: v for k, v in room.snapshot().items() if k != "type"}})
             if not manager.anyone_left(room):
                 async def cleanup():
