@@ -999,6 +999,79 @@
             padding: 15px;
         }
 
+        /* ================= صحوة السيرفر وشريط الشبكة ================= */
+        .wake-card {
+            background: #fff;
+            border-radius: 22px;
+            padding: 26px 20px;
+            width: 88%;
+            max-width: 340px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            color: var(--text);
+            box-shadow: 0 20px 45px rgba(0, 0, 0, .25);
+        }
+
+        .wake-card h3 {
+            font-size: 1.15rem;
+            font-weight: 900;
+            color: var(--deep);
+            line-height: 1.5;
+        }
+
+        .wake-card p {
+            font-size: .82rem;
+            font-weight: 700;
+            color: #8a7576;
+            line-height: 1.7;
+        }
+
+        .spinner {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            border: 4px solid var(--soft);
+            border-top-color: var(--pink);
+            animation: spin .9s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .wake-card button {
+            width: 100%;
+            max-width: none;
+            padding: 12px;
+            border-radius: 14px;
+            font-size: .95rem;
+            background: linear-gradient(45deg, var(--pink), var(--pink2));
+            color: #fff;
+        }
+
+        .net-banner {
+            display: none;
+            width: 100%;
+            background: #fff8e1;
+            border: 1px solid #ffecb3;
+            color: #8a6d00;
+            font-size: .74rem;
+            font-weight: 700;
+            border-radius: 12px;
+            padding: 6px 10px;
+            text-align: center;
+            flex-shrink: 0;
+            line-height: 1.6;
+        }
+
+        .net-banner.show {
+            display: block;
+        }
+
         /* ================= توست ================= */
         .toast {
             position: fixed;
@@ -1189,6 +1262,8 @@
                 </div>
             </div>
 
+            <div class="net-banner" id="net-banner"></div>
+
             <div class="pills-row">
                 <span class="pill" id="round-pill">الجولة 1 من 3</span>
                 <span class="pill" id="role-pill">—</span>
@@ -1238,8 +1313,8 @@
                 <h3 id="rounds-won">—</h3>
             </div>
             <div class="result-actions">
-                <button class="btn-primary" onclick="location.reload()"><span class="material-symbols-outlined">replay</span> نلعب تاني</button>
-                <button class="btn-secondary" onclick="location.reload()"><span class="material-symbols-outlined">home</span> خروج للرئيسية</button>
+                <button class="btn-primary" onclick="leaveAndReload()"><span class="material-symbols-outlined">replay</span> نلعب تاني</button>
+                <button class="btn-secondary" onclick="leaveAndReload()"><span class="material-symbols-outlined">home</span> خروج للرئيسية</button>
             </div>
         </section>
     </main>
@@ -1250,6 +1325,15 @@
     <div class="overlay" id="countdown-overlay">
         <div class="count-number" id="count-number">3</div>
         <div class="count-label" id="count-label">استعد... المشهد هيشتغل</div>
+    </div>
+
+    <div class="overlay" id="wake-overlay">
+        <div class="wake-card">
+            <div class="spinner"></div>
+            <h3 id="wake-title">السيرفر بيصحى...</h3>
+            <p id="wake-sub">أول فتح بعد فترة سكون بياخد من ٣٠ لـ ٦٠ ثانية. استنى ومتقفلش الصفحة.</p>
+            <button id="wake-retry" style="display:none" onclick="retryConnect()">جرّب تاني</button>
+        </div>
     </div>
 
     <div class="overlay" id="round-overlay">
@@ -1356,27 +1440,20 @@
             return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
         }
 
-        /* ================= الاتصال ================= */
-        function connect(action, rounds) {
-            var proto = (location.protocol === 'https:') ? 'wss' : 'ws';
-            var url = proto + '://' + location.host + '/ws/' + encodeURIComponent(roomId) + '/' +
-                encodeURIComponent(me) + '?action=' + action + '&rounds=' + (rounds || 3);
-            ws = new WebSocket(url);
-            ws.onopen = function () {
-                showScreen('gameplay-screen');
-                $('room-code-display').textContent = roomId;
-            };
-            ws.onmessage = function (ev) {
-                var d;
-                try { d = JSON.parse(ev.data); } catch (e) { return; }
-                handle(d);
-            };
-            ws.onclose = function () {
-                if (!gameOverShown) {
-                    toast('الاتصال بالسيرفر اتقطع', 4000);
-                    setTimeout(function () { showScreen('home-screen'); }, 1200);
-                }
-            };
+        /* ================= الاتصال (مع صحوة السيرفر وإعادة المحاولة) ================= */
+        var net = {
+            action: 'join', rounds: 3, tries: 0, opened: false,
+            userClosed: false, timer: null, heartbeat: null, fatal: false
+        };
+
+        function saveSession() {
+            try {
+                sessionStorage.setItem('mashhad', JSON.stringify({ room: roomId, me: me, rounds: net.rounds }));
+            } catch (e) { }
+        }
+
+        function clearSession() {
+            try { sessionStorage.removeItem('mashhad'); } catch (e) { }
         }
 
         function createGame() {
@@ -1385,7 +1462,11 @@
             roomId = (roomInput.value || '').trim();
             if (roomId.length < 4) { alert('اكتب اسم الغرفة (٤ حروف على الأقل)'); return; }
             me = 'لاعب_' + Math.floor(Math.random() * 900 + 100);
-            connect('create', rounds);
+            net.action = 'create';
+            net.rounds = parseInt(rounds, 10) || 3;
+            net.opened = false;
+            saveSession();
+            startConnect();
         }
 
         function joinGame() {
@@ -1393,14 +1474,146 @@
             roomId = (roomInput.value || '').trim();
             if (roomId.length < 4) { alert('اكتب اسم الغرفة زي ما صاحبك كتبه بالحرف'); return; }
             me = 'لاعب_' + Math.floor(Math.random() * 900 + 100);
-            connect('join', 0);
+            net.action = 'join';
+            net.opened = false;
+            saveSession();
+            startConnect();
+        }
+
+        function startConnect() {
+            net.userClosed = false;
+            net.fatal = false;
+            net.tries = 0;
+            showScreen('gameplay-screen');
+            $('room-code-display').textContent = roomId;
+            showBanner('');
+            if (!net.opened) showWake('السيرفر بيصحى...', 'أول فتح بعد فترة سكون بياخد من ٣٠ لـ ٦٠ ثانية. استنى ومتقفلش الصفحة.');
+            wakeUpThenConnect();
+        }
+
+        function showWake(title, sub) {
+            $('wake-title').textContent = title;
+            $('wake-sub').textContent = sub;
+            $('wake-retry').style.display = 'none';
+            $('wake-retry').textContent = 'جرّب تاني';
+            $('wake-retry').onclick = function () { retryConnect(); };
+            $('wake-overlay').classList.add('show');
+        }
+
+        function hideWake() { $('wake-overlay').classList.remove('show'); }
+
+        function retryConnect() { startConnect(); }
+
+        function showBanner(text, isError) {
+            var b = $('net-banner');
+            if (!text) { b.classList.remove('show'); return; }
+            b.textContent = text;
+            b.style.background = isError ? '#fdecea' : '#fff8e1';
+            b.style.borderColor = isError ? '#f6c9c4' : '#ffecb3';
+            b.style.color = isError ? '#b3261e' : '#8a6d00';
+            b.classList.add('show');
+        }
+
+        // بنصحّي السيرفر الأول (بينج على /health) وبعدين نفتح الويب سوكيت
+        function wakeUpThenConnect() {
+            var started = Date.now();
+            (function attempt() {
+                if (net.userClosed || net.fatal) return;
+                var ctrl = null, timer = null;
+                try { ctrl = new AbortController(); timer = setTimeout(function () { ctrl.abort(); }, 9000); } catch (e) { }
+                fetch('/health?t=' + Date.now(), { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+                    .then(function (r) { return r.ok; })
+                    .then(function (ok) {
+                        if (timer) clearTimeout(timer);
+                        if (ok) openSocket();
+                        else again();
+                    })
+                    .catch(function () {
+                        if (timer) clearTimeout(timer);
+                        again();
+                    });
+
+                function again() {
+                    if (net.userClosed || net.fatal) return;
+                    var waited = Math.round((Date.now() - started) / 1000);
+                    if (waited > 150) {
+                        hideWake();
+                        showBanner('السيرفر مش راضي يصحى دلوقتي. دوس "جرّب تاني" فوق.', true);
+                        $('wake-retry').style.display = 'inline-flex';
+                        return;
+                    }
+                    if (!net.opened) {
+                        $('wake-title').textContent = 'السيرفر بيصحى... ' + waited + ' ث';
+                        $('wake-sub').textContent = 'استنى شوية، أول فتح بعد سكون بياخد وقت';
+                    } else {
+                        showBanner('بنرجع نتصل... ' + waited + ' ث', false);
+                    }
+                    setTimeout(attempt, 2500);
+                }
+            })();
+        }
+
+        function openSocket() {
+            if (net.userClosed || net.fatal) return;
+            var proto = (location.protocol === 'https:') ? 'wss' : 'ws';
+            // أول مرة بنستخدم create/join زي ما اختار، وبعد كده أي إعادة اتصال بتبقى join
+            var action = net.opened ? 'join' : net.action;
+            var url = proto + '://' + location.host + '/ws/' + encodeURIComponent(roomId) + '/' +
+                encodeURIComponent(me) + '?action=' + action + '&rounds=' + (net.rounds || 3);
+            try { if (ws) { ws.onclose = null; ws.close(); } } catch (e) { }
+            ws = new WebSocket(url);
+            ws.onopen = function () {
+                net.opened = true;
+                net.tries = 0;
+                hideWake();
+                showBanner('');
+                startHeartbeat();
+            };
+            ws.onmessage = function (ev) {
+                var d;
+                try { d = JSON.parse(ev.data); } catch (e) { return; }
+                handle(d);
+            };
+            ws.onclose = function () {
+                stopHeartbeat();
+                if (net.userClosed || net.fatal || gameOverShown) return;
+                scheduleReconnect();
+            };
+        }
+
+        function scheduleReconnect() {
+            net.tries++;
+            var delays = [1000, 2000, 3000, 5000, 8000, 10000];
+            var wait = delays[Math.min(net.tries - 1, delays.length - 1)];
+            showBanner('الاتصال قطع — بنرجع نتصل... (' + net.tries + ')', false);
+            clearTimeout(net.timer);
+            net.timer = setTimeout(wakeUpThenConnect, wait);
+        }
+
+        function startHeartbeat() {
+            stopHeartbeat();
+            net.heartbeat = setInterval(function () {
+                if (ws && ws.readyState === 1) {
+                    try { ws.send(JSON.stringify({ type: 'ping' })); } catch (e) { }
+                }
+            }, 25000);
+        }
+
+        function stopHeartbeat() {
+            if (net.heartbeat) { clearInterval(net.heartbeat); net.heartbeat = null; }
         }
 
         function handle(d) {
             if (d.type === 'state') { S = d; render(); return; }
             if (d.type === 'error') {
-                alert('❌ ' + d.message);
-                showScreen('home-screen');
+                net.fatal = true;
+                net.userClosed = true;
+                stopHeartbeat();
+                clearSession();
+                showWake(d.message, 'لو السيرفر عمل restart الغرف بتبدأ من الأول — اعملوا غرفة جديدة.');
+                $('wake-retry').textContent = 'رجوع للرئيسية';
+                $('wake-retry').onclick = function () { location.reload(); };
+                $('wake-retry').style.display = 'inline-flex';
                 return;
             }
             if (d.type === 'notice') { toast(d.message, 4000); return; }
@@ -2022,9 +2235,19 @@
 
         function withdrawGame() {
             if (confirm('متأكد إنك عايز تنسحب من المباراة؟')) {
+                net.userClosed = true;
+                clearSession();
                 if (ws) ws.close();
                 location.reload();
             }
+        }
+
+        // خروج مقصود: بنمسح الغرفة من الذاكرة عشان مايرجعش ليها لوحده
+        function leaveAndReload() {
+            net.userClosed = true;
+            clearSession();
+            if (ws) ws.close();
+            location.reload();
         }
 
         /* ================= التهيئة ================= */
@@ -2039,7 +2262,29 @@
             }
         });
 
-        window.addEventListener('beforeunload', function () { if (ws) ws.close(); });
+        window.addEventListener('beforeunload', function () {
+            net.userClosed = true;
+            if (ws) ws.close();
+        });
+
+        // لو الصفحة اتعملها تحديث في نص اللعب، بنرجع لنفس الغرفة بنفس الاسم
+        function tryRestore() {
+            var raw = null;
+            try { raw = sessionStorage.getItem('mashhad'); } catch (e) { return false; }
+            if (!raw) return false;
+            var d = null;
+            try { d = JSON.parse(raw); } catch (e) { return false; }
+            if (!d || !d.room || !d.me) return false;
+            roomId = d.room;
+            me = d.me;
+            net.action = 'join';
+            net.rounds = d.rounds || 3;
+            net.opened = false;
+            startConnect();
+            return true;
+        }
+
+        if (!tryRestore()) showScreen('home-screen');
     </script>
 </body>
 
