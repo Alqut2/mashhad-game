@@ -1,0 +1,2046 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="مشهد × مشهد — خمّن الفيلم من مشهد صوتي">
+    <title>مشهد X مشهد</title>
+
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png">
+    <meta name="theme-color" content="#ff4d6d">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="مشهد × مشهد">
+
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" />
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            --pink: #ff4d6d;
+            --pink2: #ff758c;
+            --deep: #d81b60;
+            --dark: #b60e3d;
+            --soft: #ffe4e1;
+            --bg: #fff0f5;
+            --line: #f8dcdd;
+            --text: #5a4042;
+            --green: #2ecc71;
+            --yellow: #f39c12;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html,
+        body {
+            height: 100%;
+        }
+
+        body {
+            background: var(--bg);
+            font-family: 'Cairo', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            height: 100dvh;
+            text-align: center;
+            overflow: hidden;
+            color: var(--text);
+        }
+
+        header {
+            margin-top: 1.6vh;
+            flex-shrink: 0;
+        }
+
+        .logo {
+            font-size: 2.6rem;
+            font-weight: 900;
+            color: var(--pink);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-shadow: 0 4px 10px rgba(255, 77, 109, .2);
+        }
+
+        .logo .material-symbols-outlined {
+            font-size: 2.8rem;
+            color: var(--deep);
+        }
+
+        h2.logo {
+            font-size: 1.6rem;
+            margin-bottom: 18px;
+        }
+
+        main {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            width: 100%;
+            min-height: 0;
+        }
+
+        .screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* ================= الشاشة الأولى ================= */
+        #home-screen {
+            gap: 42px;
+        }
+
+        .game {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            align-items: center;
+            width: 100%;
+        }
+
+        .information {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .information button {
+            width: auto;
+            padding: 9px 18px;
+            font-size: .95rem;
+            background: var(--soft);
+            color: var(--deep);
+            border: 1px dashed #ffb3c1;
+        }
+
+        /* ================= الفورم ================= */
+        #create-room-screen,
+        #join-room-screen {
+            justify-content: flex-start;
+            padding-top: 2vh;
+        }
+
+        .form {
+            background: #fff;
+            padding: 24px 18px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(255, 77, 109, .15);
+            border: 2px solid rgba(255, 77, 109, .1);
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .form form {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .input input,
+        .num_of_rounds select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--soft);
+            border-radius: 12px;
+            font-family: 'Cairo', sans-serif;
+            font-size: 1rem;
+            outline: none;
+            color: var(--deep);
+            text-align: center;
+            background-color: #fffafb;
+        }
+
+        .input input:focus,
+        .num_of_rounds select:focus {
+            border-color: var(--pink);
+        }
+
+        .num_of_rounds label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--deep);
+            font-weight: 700;
+            font-size: .95rem;
+        }
+
+        .buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+        }
+
+        button {
+            font-family: 'Cairo', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 25px;
+            padding: 14px 30px;
+            cursor: pointer;
+            transition: transform .25s, box-shadow .25s, opacity .2s;
+            width: 82%;
+            max-width: 320px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        button:active {
+            transform: scale(.97);
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, var(--pink), var(--pink2));
+            color: #fff;
+            box-shadow: 0 5px 15px rgba(255, 77, 109, .4);
+        }
+
+        .btn-secondary {
+            background: #fff;
+            color: var(--pink);
+            border: 2px solid var(--pink);
+        }
+
+        /* ================= شاشة اللعب ================= */
+        #gameplay-screen {
+            height: 100%;
+            justify-content: flex-start;
+            padding: 6px 12px calc(10px + env(safe-area-inset-bottom));
+            gap: 8px;
+        }
+
+        .top-header-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            color: var(--deep);
+            flex-shrink: 0;
+        }
+
+        .top-header-nav h1 {
+            font-size: 1.15rem;
+            font-weight: 900;
+            white-space: nowrap;
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            color: var(--deep);
+            cursor: pointer;
+            padding: 4px;
+            width: auto;
+            display: flex;
+            align-items: center;
+        }
+
+        .game-score-bar {
+            background: linear-gradient(to right, var(--pink), var(--pink2));
+            border-radius: 50px;
+            padding: 7px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(255, 77, 109, .3);
+            flex-shrink: 0;
+            width: 100%;
+        }
+
+        .score-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1.1;
+            min-width: 64px;
+        }
+
+        .score-box span:first-child {
+            font-size: .68rem;
+            opacity: .9;
+        }
+
+        .score-box span:last-child {
+            font-size: 1.15rem;
+            font-weight: 900;
+        }
+
+        .turn-indicator {
+            font-weight: 700;
+            font-size: .95rem;
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            animation: pulse 2.4s infinite;
+        }
+
+        .pills-row {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            flex-shrink: 0;
+            gap: 8px;
+        }
+
+        .pill {
+            background: #ffe9e9;
+            color: var(--dark);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: .72rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .pill.hot {
+            background: var(--pink);
+            color: #fff;
+        }
+
+        /* ================= كارت المشهد ================= */
+        .scene-card {
+            background: #fff;
+            border: 2px dashed #ffb3c1;
+            border-radius: 18px;
+            padding: 10px 12px;
+            width: 100%;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(216, 27, 96, .06);
+        }
+
+        .scene-title {
+            font-size: .78rem;
+            font-weight: 700;
+            color: var(--deep);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .scene-title .tag {
+            background: var(--soft);
+            border-radius: 12px;
+            padding: 1px 8px;
+            font-size: .68rem;
+        }
+
+        .scene-empty {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .scene-empty p {
+            font-size: .85rem;
+            font-weight: 700;
+            color: #a08b8d;
+        }
+
+        .rec-row {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .rec-row button {
+            width: 100%;
+            max-width: none;
+            font-size: .85rem;
+            padding: 11px 6px;
+            border-radius: 14px;
+        }
+
+        .btn-mic {
+            background: linear-gradient(135deg, var(--pink), var(--dark));
+            color: #fff;
+            box-shadow: 0 4px 0 #91002d;
+        }
+
+        .btn-upload {
+            background: #fff;
+            color: var(--deep);
+            border: 2px solid var(--soft);
+        }
+
+        .rec-live {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 8px 0;
+            color: var(--dark);
+            font-weight: 900;
+        }
+
+        .rec-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--dark);
+            animation: blink 1s infinite;
+        }
+
+        /* مشغل المشهد */
+        .player {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 2px 0;
+        }
+
+        .play-big {
+            width: 46px;
+            height: 46px;
+            min-width: 46px;
+            border-radius: 50%;
+            background: var(--dark);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            padding: 0;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(182, 14, 61, .3);
+            width: 46px;
+            max-width: 46px;
+        }
+
+        .play-big span {
+            font-size: 26px;
+            font-variation-settings: 'FILL' 1;
+        }
+
+        .wave {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            height: 26px;
+            flex-grow: 1;
+            overflow: hidden;
+        }
+
+        .wave i {
+            display: block;
+            width: 3px;
+            min-width: 3px;
+            border-radius: 2px;
+            background: var(--pink);
+            opacity: .3;
+            transition: opacity .12s;
+        }
+
+        .wave i.on {
+            opacity: 1;
+        }
+
+        .scene-meta {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 2px;
+            font-size: .68rem;
+            font-weight: 700;
+            color: #a08b8d;
+            min-width: 52px;
+        }
+
+        .scene-meta b {
+            color: var(--dark);
+            font-size: .85rem;
+        }
+
+        /* ================= الرسايل ================= */
+        .messages {
+            flex-grow: 1;
+            min-height: 0;
+            overflow-y: auto;
+            background: #fff;
+            border-radius: 16px;
+            padding: 10px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, .04);
+        }
+
+        .messages::-webkit-scrollbar {
+            display: none;
+        }
+
+        .empty-hint {
+            margin: auto;
+            color: #c3aeb0;
+            font-size: .8rem;
+            font-weight: 700;
+            line-height: 1.8;
+            text-align: center;
+            padding: 0 12px;
+        }
+
+        .bubble {
+            padding: 7px 12px;
+            border-radius: 14px;
+            font-weight: 700;
+            font-size: .9rem;
+            max-width: 82%;
+            width: fit-content;
+            line-height: 1.5;
+            word-break: break-word;
+        }
+
+        .bubble.mine {
+            background: #e8f5e9;
+            color: #2e7d32;
+            align-self: flex-start;
+        }
+
+        .bubble.theirs {
+            background: var(--soft);
+            color: var(--deep);
+            align-self: flex-end;
+        }
+
+        .bubble.system {
+            background: #eef1fb;
+            color: #3f51b5;
+            align-self: center;
+            font-size: .78rem;
+            max-width: 100%;
+        }
+
+        .chip {
+            align-self: center;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: .8rem;
+            font-weight: 900;
+            color: #fff;
+        }
+
+        .chip.no {
+            background: #e74c3c;
+        }
+
+        .chip.close {
+            background: var(--yellow);
+        }
+
+        .chip.correct {
+            background: var(--green);
+        }
+
+        .chip.end {
+            background: #8e44ad;
+        }
+
+        .voice-bubble {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #fdeef1;
+            border-radius: 14px;
+            padding: 6px 10px;
+            align-self: flex-start;
+            max-width: 82%;
+        }
+
+        .voice-bubble.theirs {
+            background: #fff4f6;
+            align-self: flex-end;
+        }
+
+        .voice-bubble button {
+            width: 30px;
+            height: 30px;
+            min-width: 30px;
+            max-width: 30px;
+            padding: 0;
+            border-radius: 50%;
+            background: var(--dark);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .voice-bubble button span {
+            font-size: 19px;
+            font-variation-settings: 'FILL' 1;
+        }
+
+        .voice-bubble .wave {
+            height: 18px;
+        }
+
+        /* ================= زراير الحكم ================= */
+        .judge-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            width: 100%;
+            flex-shrink: 0;
+        }
+
+        .judge-actions button {
+            width: 100%;
+            max-width: none;
+            padding: 12px 4px;
+            border-radius: 14px;
+            font-size: .92rem;
+            color: #fff;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, .12);
+        }
+
+        .judge-actions button:active {
+            transform: translateY(3px);
+            box-shadow: none;
+        }
+
+        .v-no {
+            background: #e74c3c;
+        }
+
+        .v-close {
+            background: linear-gradient(135deg, #f1c40f, #e67e22);
+        }
+
+        .v-correct {
+            background: linear-gradient(135deg, #2ecc71, #1e8449);
+        }
+
+        .v-end {
+            background: linear-gradient(135deg, #9b59b6, #7d3c98);
+        }
+
+        /* ================= شريط التخمين ================= */
+        .guess-bar {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            width: 100%;
+            flex-shrink: 0;
+        }
+
+        .guess-bar input {
+            flex-grow: 1;
+            min-width: 0;
+            border: 2px solid var(--line);
+            background: #fff0f0;
+            padding: 12px 18px;
+            border-radius: 50px;
+            outline: none;
+            font-family: 'Cairo', sans-serif;
+            font-size: .95rem;
+            color: var(--dark);
+            font-weight: 700;
+        }
+
+        .guess-bar input:focus {
+            border-color: var(--dark);
+        }
+
+        .round-btn {
+            border: none;
+            border-radius: 50%;
+            width: 46px;
+            height: 46px;
+            min-width: 46px;
+            max-width: 46px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .mic-btn {
+            background: #fff0f0;
+            color: var(--dark);
+            border: 2px solid var(--line);
+        }
+
+        .mic-btn.recording {
+            background: var(--dark);
+            color: #fff;
+            border-color: var(--dark);
+            animation: blink 1.1s infinite;
+        }
+
+        .mic-btn span {
+            font-size: 22px;
+            font-variation-settings: 'FILL' 1;
+        }
+
+        .send-btn {
+            background: var(--dark);
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(182, 14, 61, .3);
+        }
+
+        .send-btn span {
+            font-size: 20px;
+            font-variation-settings: 'FILL' 1;
+        }
+
+        /* ================= شريط الجاهز ================= */
+        .ready-bar {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+            flex-shrink: 0;
+            align-items: center;
+        }
+
+        .ready-bar button {
+            width: 100%;
+            max-width: none;
+            padding: 13px;
+            border-radius: 16px;
+            font-size: 1rem;
+            background: linear-gradient(45deg, var(--pink), var(--pink2));
+            color: #fff;
+            box-shadow: 0 5px 15px rgba(255, 77, 109, .35);
+        }
+
+        .ready-bar button.done {
+            background: linear-gradient(45deg, #2ecc71, #27ae60);
+            box-shadow: 0 5px 15px rgba(46, 204, 113, .3);
+        }
+
+        .ready-note {
+            font-size: .72rem;
+            font-weight: 700;
+            color: #a08b8d;
+            flex-shrink: 0;
+        }
+
+        /* ================= العد التنازلي ================= */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(182, 14, 61, .82);
+            backdrop-filter: blur(4px);
+            z-index: 1200;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 10px;
+            color: #fff;
+            padding: 24px;
+        }
+
+        .overlay.show {
+            display: flex;
+        }
+
+        .count-number {
+            font-size: 9rem;
+            font-weight: 900;
+            line-height: 1;
+            animation: pop 1s ease-out;
+        }
+
+        .count-label {
+            font-size: 1rem;
+            font-weight: 700;
+            opacity: .9;
+        }
+
+        .round-result-card {
+            background: #fff;
+            color: var(--text);
+            border-radius: 22px;
+            padding: 22px 20px;
+            width: 88%;
+            max-width: 360px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            animation: slideUp .5s ease-out;
+        }
+
+        .round-result-card h3 {
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: var(--deep);
+        }
+
+        .round-result-card .who {
+            font-size: 1.05rem;
+            font-weight: 700;
+        }
+
+        .round-result-card .sc {
+            background: var(--soft);
+            color: var(--deep);
+            border-radius: 999px;
+            padding: 6px 20px;
+            font-weight: 900;
+        }
+
+        .round-result-card .next {
+            font-size: .78rem;
+            color: #a08b8d;
+            font-weight: 700;
+        }
+
+        /* ================= المودالات ================= */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .55);
+            backdrop-filter: blur(3px);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #fff;
+            width: 100%;
+            max-width: 400px;
+            border-radius: 20px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            max-height: 82vh;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--deep);
+            font-size: 1.15rem;
+            font-weight: 900;
+        }
+
+        .modal-body {
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            font-size: .9rem;
+            line-height: 1.8;
+            font-weight: 700;
+            text-align: right;
+        }
+
+        .settings-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .settings-label {
+            color: var(--text);
+            font-size: .85rem;
+            font-weight: 700;
+        }
+
+        .settings-code {
+            color: var(--pink);
+            font-size: 2.4rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+            line-height: 1.1;
+        }
+
+        .settings-copy-btn {
+            background: transparent;
+            border: 2px dashed #e2bec0;
+            color: var(--dark);
+            padding: 8px 18px;
+            border-radius: 50px;
+            font-size: .9rem;
+            width: auto;
+            margin-top: 4px;
+        }
+
+        .settings-opponent-card {
+            background: #fff8f7;
+            border: 1px solid var(--line);
+            border-radius: 15px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .settings-opponent-name {
+            color: var(--pink);
+            font-size: 1.4rem;
+            font-weight: 900;
+        }
+
+        .settings-withdraw-btn {
+            background: var(--pink);
+            color: #fff;
+            width: 100%;
+            max-width: none;
+            border-radius: 12px;
+            padding: 13px;
+            font-size: 1rem;
+            box-shadow: 0 4px 0 #91002d;
+        }
+
+        .close-modal-btn {
+            background: var(--pink);
+            color: #fff;
+            padding: 10px;
+            border-radius: 10px;
+            width: 100%;
+            max-width: none;
+            font-size: .95rem;
+        }
+
+        /* ================= شاشة النتيجة ================= */
+        #result-screen {
+            padding: 20px;
+            gap: 10px;
+        }
+
+        #result-screen h2 {
+            font-size: 2.2rem;
+            font-weight: 900;
+            margin-bottom: 8px;
+        }
+
+        .final-score-pill {
+            display: inline-flex;
+            background: var(--soft);
+            color: var(--deep);
+            padding: 8px 24px;
+            border-radius: 999px;
+            font-weight: 900;
+            font-size: 1.15rem;
+            border: 2px solid rgba(255, 77, 109, .1);
+        }
+
+        .reveal-card {
+            background: #fff;
+            padding: 26px 20px;
+            border-radius: 2rem;
+            width: 100%;
+            max-width: 340px;
+            margin-top: 14px;
+            box-shadow: 0 20px 40px rgba(216, 27, 96, .08);
+            background-image: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='32' ry='32' stroke='%23ff4d6d' stroke-width='4' stroke-dasharray='8%2c 12' stroke-linecap='square'/%3e%3c/svg%3e");
+        }
+
+        .reveal-card p {
+            color: var(--text);
+            font-weight: 700;
+            font-size: .95rem;
+        }
+
+        .reveal-card h3 {
+            font-size: 1.9rem;
+            font-weight: 900;
+            color: var(--deep);
+            margin-top: 6px;
+        }
+
+        .result-actions {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 18px;
+            align-items: center;
+        }
+
+        .result-actions button {
+            width: 100%;
+            max-width: 340px;
+            border-radius: 12px;
+            padding: 15px;
+        }
+
+        /* ================= توست ================= */
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 22%;
+            transform: translateX(-50%);
+            background: #fff0f0;
+            border: 2px solid var(--line);
+            color: var(--dark);
+            font-weight: 700;
+            font-size: .85rem;
+            padding: 10px 18px;
+            border-radius: 50px;
+            box-shadow: 0 8px 22px rgba(182, 14, 61, .2);
+            z-index: 3000;
+            max-width: 86vw;
+            text-align: center;
+            display: none;
+            line-height: 1.5;
+        }
+
+        .toast.show {
+            display: block;
+        }
+
+        footer {
+            margin-bottom: 8px;
+            color: #ff8fa3;
+            font-size: .85rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        /* ================= أنيميشن ================= */
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.04);
+            }
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: .35;
+            }
+        }
+
+        @keyframes pop {
+            0% {
+                transform: scale(.4);
+                opacity: 0;
+            }
+
+            40% {
+                transform: scale(1.1);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(30px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translate(0, 0);
+            }
+
+            20% {
+                transform: translate(-3px, 0);
+            }
+
+            40% {
+                transform: translate(3px, 2px);
+            }
+
+            60% {
+                transform: translate(-2px, 1px);
+            }
+
+            80% {
+                transform: translate(2px, -1px);
+            }
+        }
+
+        .shake-effect {
+            animation: shake .45s;
+            background-color: #ffe3e6 !important;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1 class="logo">مشهد<span class="material-symbols-outlined">graphic_eq</span>مشهد</h1>
+    </header>
+
+    <main>
+        <!-- ================= الرئيسية ================= -->
+        <section class="screen active" id="home-screen">
+            <div class="game">
+                <button class="btn-primary" onclick="showScreen('create-room-screen')">إنشاء غرفة</button>
+                <button class="btn-secondary" onclick="showScreen('join-room-screen')">إنضمام إلى غرفة</button>
+            </div>
+            <div class="information">
+                <button onclick="toggleModal('help-modal')"><span class="material-symbols-outlined">help</span> كيفية اللعب</button>
+            </div>
+        </section>
+
+        <!-- ================= إنشاء غرفة ================= -->
+        <section class="screen" id="create-room-screen">
+            <h2 class="logo">غرفة جديدة</h2>
+            <div class="form">
+                <form onsubmit="event.preventDefault();">
+                    <div class="input">
+                        <input type="text" placeholder="اسم الغرفة" required name="room_name" minlength="4" maxlength="20">
+                    </div>
+                    <div class="num_of_rounds">
+                        <label for="num_of_rounds">عدد الجولات</label>
+                        <select name="n_o_r" id="num_of_rounds" required>
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3" selected>3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                        </select>
+                    </div>
+                    <div class="buttons">
+                        <button type="button" class="btn-primary" onclick="createGame()">تأكيد الإنشاء</button>
+                        <button type="button" class="btn-secondary" onclick="showScreen('home-screen')">الرجوع للرئيسية</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- ================= انضمام ================= -->
+        <section class="screen" id="join-room-screen">
+            <h2 class="logo">إنضمام إلى غرفة</h2>
+            <div class="form">
+                <form onsubmit="event.preventDefault();">
+                    <div class="input">
+                        <input type="text" required placeholder="اسم الغرفة" minlength="4" maxlength="20" name="room_code">
+                    </div>
+                    <div class="buttons">
+                        <button type="button" class="btn-primary" onclick="joinGame()">تأكيد الانضمام</button>
+                        <button type="button" class="btn-secondary" onclick="showScreen('home-screen')">رجوع للرئيسية</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- ================= شاشة اللعب ================= -->
+        <section class="screen" id="gameplay-screen">
+            <div class="top-header-nav">
+                <button class="icon-btn" onclick="toggleModal('settings-modal')"><span class="material-symbols-outlined">settings</span></button>
+                <h1>مشهد × مشهد</h1>
+            </div>
+
+            <div class="game-score-bar">
+                <div class="score-box">
+                    <span>أنا</span>
+                    <span id="my-score">0</span>
+                </div>
+                <div class="turn-indicator" id="turn-status">⏳ مستنيين اللاعب التاني</div>
+                <div class="score-box">
+                    <span id="opp-name">الخصم</span>
+                    <span id="opp-score">0</span>
+                </div>
+            </div>
+
+            <div class="pills-row">
+                <span class="pill" id="round-pill">الجولة 1 من 3</span>
+                <span class="pill" id="role-pill">—</span>
+            </div>
+
+            <!-- كارت المشهد -->
+            <div class="scene-card">
+                <div class="scene-title">
+                    <span id="scene-label">المشهد</span>
+                    <span class="tag" id="scene-tag">صوت</span>
+                </div>
+                <div id="scene-body"></div>
+            </div>
+
+            <!-- جاهز -->
+            <div class="ready-bar" id="ready-bar" style="display:none">
+                <button id="ready-btn" onclick="tapReady()">جاهز ✅</button>
+            </div>
+
+            <!-- الرسايل -->
+            <div class="messages" id="messages">
+                <p class="empty-hint" id="messages-hint">هنا هتظهر تخمينات الخصم وردود الحكم</p>
+            </div>
+
+            <!-- زراير الحكم -->
+            <div class="judge-actions" id="judge-actions" style="display:none">
+                <button class="v-no" onclick="verdict('no')">لا</button>
+                <button class="v-close" onclick="verdict('close')">قربت</button>
+                <button class="v-correct" onclick="verdict('correct')">إجابة صحيحة</button>
+                <button class="v-end" onclick="verdict('end')">إنهاء الجولة</button>
+            </div>
+
+            <!-- شريط التخمين -->
+            <div class="guess-bar" id="guess-bar" style="display:none">
+                <button class="round-btn mic-btn" id="guess-mic" onclick="toggleGuessRecord()"><span class="material-symbols-outlined">mic</span></button>
+                <input id="guess-input" type="text" placeholder="اكتب اسم الفيلم هنا..." autocomplete="off">
+                <button class="round-btn send-btn" id="guess-send" onclick="sendGuess()"><span class="material-symbols-outlined">send</span></button>
+            </div>
+        </section>
+
+        <!-- ================= النتيجة ================= -->
+        <section class="screen" id="result-screen">
+            <h2 id="winner-title">مبروك يا بطل! 🏆</h2>
+            <div class="final-score-pill" id="final-score">أنا 2 - الخصم 1</div>
+            <div class="reveal-card">
+                <p>الجولات اللي كسبتها</p>
+                <h3 id="rounds-won">—</h3>
+            </div>
+            <div class="result-actions">
+                <button class="btn-primary" onclick="location.reload()"><span class="material-symbols-outlined">replay</span> نلعب تاني</button>
+                <button class="btn-secondary" onclick="location.reload()"><span class="material-symbols-outlined">home</span> خروج للرئيسية</button>
+            </div>
+        </section>
+    </main>
+
+    <footer>صنع بواسطة عبده القط</footer>
+
+    <!-- ================= العد التنازلي ونتيجة الجولة ================= -->
+    <div class="overlay" id="countdown-overlay">
+        <div class="count-number" id="count-number">3</div>
+        <div class="count-label" id="count-label">استعد... المشهد هيشتغل</div>
+    </div>
+
+    <div class="overlay" id="round-overlay">
+        <div class="round-result-card">
+            <h3 id="round-over-title">الجولة خلصت</h3>
+            <div class="who" id="round-over-who">النقطة لـ فلان</div>
+            <div class="sc" id="round-over-score">أنا 1 - الخصم 0</div>
+            <div class="next" id="round-over-next">الجولة الجاية بتبدأ...</div>
+        </div>
+    </div>
+
+    <!-- ================= إعدادات الغرفة ================= -->
+    <div class="modal-overlay" id="settings-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>إعدادات الغرفة</span>
+                <button class="icon-btn" onclick="toggleModal('settings-modal')"><span class="material-symbols-outlined">close</span></button>
+            </div>
+            <div class="settings-section">
+                <p class="settings-label">كود الغرفة:</p>
+                <h2 class="settings-code" id="room-code-display">---</h2>
+                <button class="settings-copy-btn" onclick="copyRoomCode()">
+                    <span class="material-symbols-outlined">content_copy</span> نسخ الكود
+                </button>
+            </div>
+            <div class="settings-opponent-card">
+                <p class="settings-label">الخصم:</p>
+                <h3 class="settings-opponent-name" id="opponent-name-display">غير معروف</h3>
+                <div class="settings-status-pill" style="color:#d97706;font-weight:700;font-size:.85rem" id="opponent-status-display">في الانتظار...</div>
+            </div>
+            <button class="settings-withdraw-btn" onclick="withdrawGame()">
+                <span class="material-symbols-outlined">logout</span> انسحاب من المباراة
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= كيفية اللعب ================= -->
+    <div class="modal-overlay" id="help-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>كيفية اللعب</span>
+                <button class="icon-btn" onclick="toggleModal('help-modal')"><span class="material-symbols-outlined">close</span></button>
+            </div>
+            <div class="modal-body">
+                <p>١. غرفة بتدخلها انت وصاحبك، وتختاروا عدد الجولات من ١ لـ ٥.</p>
+                <p>٢. صاحب الدور يبعت المشهد: يسجله بصوته من المايك، أو يرفع تسجيل موجود على تليفونه.</p>
+                <p>٣. الاتنين يدوسوا «جاهز»، يعد ٣ ٢ ١، والمشهد بيشتغل لوحده مرة واحدة. بعد كده تقدر تعيده براحتك.</p>
+                <p>٤. التاني يكتب تخميناته في الصندوق (أو يبعت تخمين بصوته) لحد ما يجيب اسم الفيلم.</p>
+                <p>٥. الحكم قدامه المشهد ورسايل الخصم، وعنده ٤ أزرار: «لا» و«قربت» و«إجابة صحيحة» و«إنهاء الجولة».</p>
+                <p>٦. «إجابة صحيحة» النقطة للخصم. «إنهاء الجولة» النقطة للحكم.</p>
+                <p>٧. الدور بيتبادل كل جولة، والأعلى نقاط يكسب، ولو اتساوت النقط بتبقى جولة فاصلة.</p>
+            </div>
+            <button class="close-modal-btn" onclick="toggleModal('help-modal')">تمام</button>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        /* ============================================================
+           مشهد × مشهد — منطق الصفحة
+           السيرفر هو اللي بيمشي اللعبة، والصفحة بترسم آخر حالة وصلت (S).
+           ============================================================ */
+
+        var S = null;                 // آخر حالة من السيرفر
+        var ws = null;
+        var me = '';                  // اسم اللاعب
+        var roomId = '';              // اسم/كود الغرفة
+        var lastCountdownNonce = '';
+        var lastResultKey = '';
+        var gameOverShown = false;
+        var toastTimer = null;
+
+        function $(id) { return document.getElementById(id); }
+
+        function showScreen(id) {
+            var screens = document.querySelectorAll('.screen');
+            for (var i = 0; i < screens.length; i++) screens[i].classList.remove('active');
+            var el = $(id);
+            if (el) el.classList.add('active');
+            var header = document.querySelector('header');
+            header.style.display = (id === 'gameplay-screen') ? 'none' : 'block';
+            if (id !== 'gameplay-screen') document.querySelector('footer').style.display = 'block';
+            else document.querySelector('footer').style.display = 'none';
+        }
+
+        function toggleModal(id) {
+            var m = $(id);
+            if (!m) return;
+            m.classList.toggle('show');
+            if (id === 'settings-modal' && m.classList.contains('show')) fillSettings();
+        }
+
+        function toast(msg, ms) {
+            var t = $('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () { t.classList.remove('show'); }, ms || 3000);
+        }
+
+        function fmt(ms) {
+            var s = Math.max(0, Math.round((ms || 0) / 1000));
+            return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+        }
+
+        /* ================= الاتصال ================= */
+        function connect(action, rounds) {
+            var proto = (location.protocol === 'https:') ? 'wss' : 'ws';
+            var url = proto + '://' + location.host + '/ws/' + encodeURIComponent(roomId) + '/' +
+                encodeURIComponent(me) + '?action=' + action + '&rounds=' + (rounds || 3);
+            ws = new WebSocket(url);
+            ws.onopen = function () {
+                showScreen('gameplay-screen');
+                $('room-code-display').textContent = roomId;
+            };
+            ws.onmessage = function (ev) {
+                var d;
+                try { d = JSON.parse(ev.data); } catch (e) { return; }
+                handle(d);
+            };
+            ws.onclose = function () {
+                if (!gameOverShown) {
+                    toast('الاتصال بالسيرفر اتقطع', 4000);
+                    setTimeout(function () { showScreen('home-screen'); }, 1200);
+                }
+            };
+        }
+
+        function createGame() {
+            var roomInput = document.querySelector('#create-room-screen input[name="room_name"]');
+            var rounds = $('num_of_rounds').value;
+            roomId = (roomInput.value || '').trim();
+            if (roomId.length < 4) { alert('اكتب اسم الغرفة (٤ حروف على الأقل)'); return; }
+            me = 'لاعب_' + Math.floor(Math.random() * 900 + 100);
+            connect('create', rounds);
+        }
+
+        function joinGame() {
+            var roomInput = document.querySelector('#join-room-screen input[name="room_code"]');
+            roomId = (roomInput.value || '').trim();
+            if (roomId.length < 4) { alert('اكتب اسم الغرفة زي ما صاحبك كتبه بالحرف'); return; }
+            me = 'لاعب_' + Math.floor(Math.random() * 900 + 100);
+            connect('join', 0);
+        }
+
+        function handle(d) {
+            if (d.type === 'state') { S = d; render(); return; }
+            if (d.type === 'error') {
+                alert('❌ ' + d.message);
+                showScreen('home-screen');
+                return;
+            }
+            if (d.type === 'notice') { toast(d.message, 4000); return; }
+            if (d.type === 'pong') return;
+        }
+
+        /* ================= الرسم ================= */
+        function render() {
+            if (!S) return;
+            var judge = S.judge, guesser = S.guesser;
+            var iAmJudge = !!judge && me === judge;
+            var opp = (S.players || []).filter(function (p) { return p !== me; })[0] || 'الخصم';
+
+            $('my-score').textContent = S.scores[me] || 0;
+            $('opp-name').textContent = opp;
+            $('opp-score').textContent = S.scores[opp] || 0;
+
+            var turn = '⏳ مستنيين الخصم يدخل';
+            if (S.phase === 'record') turn = iAmJudge ? '🎬 دورك تسجل المشهد' : '🎧 الخصم بيسجل المشهد';
+            else if (S.phase === 'countdown') turn = '🔊 استعد...';
+            else if (S.phase === 'guess') turn = iAmJudge ? '⚖️ انت الحكم دلوقتي' : '🎯 دورك تخمن';
+            else if (S.phase === 'round_end') turn = '✅ الجولة خلصت';
+            else if (S.phase === 'game_over') turn = '🏁 المباراة خلصت';
+            $('turn-status').textContent = turn;
+
+            $('round-pill').textContent = S.deciding ? 'جولة فاصلة 🎯'
+                : ('الجولة ' + S.round_no + ' من ' + S.rounds_total);
+            $('role-pill').textContent = judge ? (iAmJudge ? 'انت الحكم' : 'انت اللي بتخمن') : '—';
+            $('role-pill').className = 'pill' + (iAmJudge ? ' hot' : '');
+
+            renderScene();
+            renderReady(iAmJudge);
+            renderMessages();
+            renderControls(iAmJudge);
+
+            if (S.countdown) handleCountdown();
+            handleRoundResult();
+            handleGameOver();
+        }
+
+        /* ---------- كارت المشهد ---------- */
+        function playerHTML(title) {
+            return '<div class="player">' +
+                '<button class="play-big" onclick="toggleScenePlay()"><span class="material-symbols-outlined" id="scene-play-icon">play_arrow</span></button>' +
+                '<div class="wave" id="scene-wave"></div>' +
+                '<div class="scene-meta"><b id="scene-time">0:00</b><span>' + title + '</span></div>' +
+                '</div>';
+        }
+
+        function renderScene() {
+            var body = $('scene-body');
+            var iAmJudge = me === S.judge;
+            var clip = S.clip;
+
+            $('scene-label').textContent = (S.phase === 'record' && iAmJudge) ? 'مشهدك' : 'المشهد';
+            $('scene-tag').textContent = clip ? fmt(clip.duration_ms) : 'صوت';
+
+            if (S.phase === 'waiting') {
+                body.innerHTML = '<div class="scene-empty"><p>شارك كود الغرفة مع صاحبك عشان يدخل</p>' +
+                    '<p style="color:#d81b60;font-size:1.1rem">' + roomId + '</p></div>';
+                return;
+            }
+
+            if (S.phase === 'record') {
+                if (iAmJudge) {
+                    if (recording && recMode === 'scene') {
+                        body.innerHTML = '<div class="rec-live"><span class="rec-dot"></span>' +
+                            '<span>بنسجل ' + fmt(recElapsed()) + '</span></div>' +
+                            '<div class="rec-row"><button class="btn-mic" onclick="stopRecord()"><span class="material-symbols-outlined">stop_circle</span> إيقاف وإرسال</button></div>';
+                        return;
+                    }
+                    if (clip) {
+                        body.innerHTML = playerHTML('مشهدك') +
+                            (brokenClipId === clip.id ? fallbackHTML(clip) : '') +
+                            '<div class="rec-row" style="margin-top:8px">' +
+                            '<button class="btn-mic" onclick="startSceneRecord()"><span class="material-symbols-outlined">mic</span> سجله تاني</button>' +
+                            '<button class="btn-upload" onclick="pickFile()"><span class="material-symbols-outlined">upload_file</span> غيّره</button></div>';
+                        bindScenePlayer();
+                        return;
+                    }
+                    body.innerHTML = '<div class="scene-empty"><p>سجل المشهد بصوتك أو ارفع تسجيل موجود عندك</p>' +
+                        '<div class="rec-row">' +
+                        '<button class="btn-mic" onclick="startSceneRecord()"><span class="material-symbols-outlined">mic</span> سجل بصوتك</button>' +
+                        '<button class="btn-upload" onclick="pickFile()"><span class="material-symbols-outlined">upload_file</span> ارفع تسجيل</button></div></div>';
+                    return;
+                }
+                if (clip) {
+                    body.innerHTML = playerHTML('مشهد الخصم') +
+                        (brokenClipId === clip.id ? fallbackHTML(clip) : '');
+                    bindScenePlayer();
+                } else {
+                    body.innerHTML = '<div class="scene-empty"><p>⏳ الخصم بيسجل المشهد...</p></div>';
+                }
+                return;
+            }
+
+            if (clip) {
+                body.innerHTML = playerHTML(S.phase === 'guess' && !iAmJudge ? 'اسم الفيلم؟' : 'المشهد') +
+                    (brokenClipId === clip.id ? fallbackHTML(clip) : '');
+                bindScenePlayer();
+            } else {
+                body.innerHTML = '<div class="scene-empty"><p>مفيش مشهد</p></div>';
+            }
+        }
+
+        /* ---------- الجاهز ---------- */
+        function renderReady(iAmJudge) {
+            var bar = $('ready-bar'), btn = $('ready-btn');
+            if (S.phase !== 'record') { bar.style.display = 'none'; return; }
+            bar.style.display = 'flex';
+            var mine = !!(S.ready && S.ready[me]);
+            btn.innerHTML = '<span class="material-symbols-outlined">check_circle</span> ' +
+                (mine ? 'جاهز — مستنيين التاني' : 'جاهز');
+            btn.className = mine ? 'done' : '';
+            btn.disabled = mine;
+        }
+
+        /* ---------- الرسايل ---------- */
+        function renderMessages() {
+            var box = $('messages');
+            var msgs = S.messages || [];
+            box.innerHTML = '';
+            if (!msgs.length) {
+                var hint = document.createElement('p');
+                hint.className = 'empty-hint';
+                hint.textContent = (S.phase === 'guess' && me === S.guesser)
+                    ? 'اكتب اسم الفيلم تحت، والحكم هيقولك لا ولا قربت'
+                    : 'هنا هتظهر تخمينات الخصم وردود الحكم';
+                box.appendChild(hint);
+                return;
+            }
+            for (var i = 0; i < msgs.length; i++) {
+                var m = msgs[i];
+                if (m.kind === 'guess') {
+                    var b = document.createElement('div');
+                    b.className = 'bubble ' + (m.from === me ? 'mine' : 'theirs');
+                    b.textContent = m.text;
+                    box.appendChild(b);
+                } else if (m.kind === 'voice') {
+                    box.appendChild(voiceBubble(m));
+                } else if (m.kind === 'verdict') {
+                    var c = document.createElement('div');
+                    c.className = 'chip ' + (m.verdict || 'no');
+                    c.textContent = (m.verdict === 'no' ? '❌ لا' : m.verdict === 'close' ? '🔥 قربت'
+                        : m.verdict === 'correct' ? '🏆 إجابة صحيحة' : '⏹️ إنهاء الجولة');
+                    box.appendChild(c);
+                } else {
+                    var s = document.createElement('div');
+                    s.className = 'bubble system';
+                    s.textContent = m.text || '';
+                    box.appendChild(s);
+                }
+            }
+            box.scrollTop = box.scrollHeight;
+        }
+
+        /* ---------- الزراير ---------- */
+        function renderControls(iAmJudge) {
+            var judgeBar = $('judge-actions'), guessBar = $('guess-bar');
+            var judging = (S.phase === 'guess' && iAmJudge);
+            var guessing = (S.phase === 'guess' && !iAmJudge && me === S.guesser);
+            judgeBar.style.display = judging ? 'grid' : 'none';
+            guessBar.style.display = guessing ? 'flex' : 'none';
+            if (guessing) {
+                $('guess-input').disabled = false;
+                $('guess-send').disabled = false;
+            }
+        }
+
+        /* ================= مشغل المشهد ================= */
+        var sceneAudio = new Audio();
+        sceneAudio.preload = 'auto';
+        var currentClipId = '';
+        var clipObjectUrl = null;
+        var bubbleAudio = null;
+
+        sceneAudio.addEventListener('timeupdate', paintSceneProgress);
+        sceneAudio.addEventListener('ended', function () { setPlayIcon(false); });
+        // لو المتصفح مش عارف يشغل نوع المقطع، بنسيبه علامة وبنرسم زرار يفتحه بره اللعبة
+        var brokenClipId = '';
+        sceneAudio.addEventListener('error', function () {
+            if (!currentClipId || brokenClipId === currentClipId) return;
+            brokenClipId = currentClipId;
+            if (S) render();
+        });
+
+        function notePlayFailure(err) {
+            var name = (err && err.name) || '';
+            if (name === 'NotAllowedError') { toast('دوس على زرار التشغيل عشان المشهد يشتغل', 3500); return; }
+            if (currentClipId && brokenClipId !== currentClipId) {
+                brokenClipId = currentClipId;
+                if (S) render();
+            }
+            toast('المشهد مش عايز يشتغل على المتصفح ده — افتحه من اللينك اللي تحت', 4500);
+        }
+
+        function fallbackHTML(clip) {
+            return '<div style="margin-top:8px;font-size:.72rem;font-weight:700;color:#b3261e;text-align:center">' +
+                'المقطع مش عايز يتشغل على المتصفح ده. ' +
+                '<a href="' + clip.url + '" target="_blank" rel="noopener" style="color:#b60e3d;text-decoration:underline">افتحه هنا</a></div>';
+        }
+        sceneAudio.addEventListener('play', function () { setPlayIcon(true); });
+        sceneAudio.addEventListener('pause', function () { setPlayIcon(false); });
+
+        function loadClip(clip) {
+            if (!clip || !clip.id) return;
+            if (clip.id === currentClipId) return;
+            currentClipId = clip.id;
+            brokenClipId = '';
+            setPlayIcon(false);
+            // بنجيب المقطع مرة واحدة ونشغله من الذاكرة: إعادة التشغيل تبقى فورية
+            fetch(clip.url, { cache: 'force-cache' }).then(function (r) {
+                if (!r.ok) throw new Error('bad');
+                return r.blob();
+            }).then(function (blob) {
+                if (clipObjectUrl) URL.revokeObjectURL(clipObjectUrl);
+                clipObjectUrl = URL.createObjectURL(blob);
+                sceneAudio.src = clipObjectUrl;
+            }).catch(function () {
+                sceneAudio.src = clip.url;   // لو التحميل فشل، نشغله من السيرفر مباشرة
+            });
+        }
+
+        function bindScenePlayer() {
+            var clip = S.clip;
+            if (!clip) return;
+            loadClip(clip);
+            buildWave($('scene-wave'), clip.id);
+            paintSceneProgress();
+        }
+
+        function buildWave(el, seedStr) {
+            if (!el) return;
+            el.innerHTML = '';
+            var h = 2166136261;
+            for (var i = 0; i < (seedStr || 'x').length; i++) { h ^= seedStr.charCodeAt(i); h = (h * 16777619) >>> 0; }
+            for (var j = 0; j < 22; j++) {
+                var bar = document.createElement('i');
+                var v = ((h >>> (j % 24)) & 0xff) / 255;
+                bar.style.height = Math.round(5 + v * 20) + 'px';
+                el.appendChild(bar);
+            }
+        }
+
+        function paintSceneProgress() {
+            var wave = $('scene-wave');
+            if (!wave) return;
+            var dur = sceneAudio.duration;
+            var frac = (dur && isFinite(dur)) ? sceneAudio.currentTime / dur : 0;
+            var bars = wave.children;
+            var upto = Math.round(bars.length * frac);
+            for (var i = 0; i < bars.length; i++) bars[i].className = (i < upto) ? 'on' : '';
+            var t = $('scene-time');
+            if (t) t.textContent = fmt(sceneAudio.currentTime * 1000);
+        }
+
+        function setPlayIcon(playing) {
+            var icon = $('scene-play-icon');
+            if (icon) icon.textContent = playing ? 'pause' : 'play_arrow';
+        }
+
+        function toggleScenePlay() {
+            if (!sceneAudio.src) { toast('المشهد لسه مجاش'); return; }
+            if (sceneAudio.paused) {
+                if (bubbleAudio) { bubbleAudio.pause(); bubbleAudio = null; }
+                sceneAudio.play().catch(notePlayFailure);
+            } else {
+                sceneAudio.pause();
+            }
+        }
+
+        function playSceneOnce() {
+            if (!sceneAudio.src) return;
+            try {
+                sceneAudio.currentTime = 0;
+            } catch (e) { }
+            var p = sceneAudio.play();
+            if (p && p.catch) p.catch(notePlayFailure);
+            // لو المتصفح قال "بشغل" وبعدها مفيش صوت ولا خطأ (بيسيب المشهد واقف)، بنعرض لينك الفتح
+            setTimeout(function () {
+                if (sceneAudio.currentTime < 0.15 && sceneAudio.paused === false) notePlayFailure({ name: 'Stalled' });
+            }, 2600);
+        }
+
+        /* ---------- رسالة صوتية جوه الشات ---------- */
+        function voiceBubble(m) {
+            var wrap = document.createElement('div');
+            wrap.className = 'voice-bubble' + (m.from === me ? ' theirs' : '');
+            var btn = document.createElement('button');
+            btn.innerHTML = '<span class="material-symbols-outlined">play_arrow</span>';
+            var wave = document.createElement('div');
+            wave.className = 'wave';
+            buildWave(wave, (m.clip && m.clip.id) || 'x');
+            var dur = document.createElement('span');
+            dur.style.fontSize = '.72rem';
+            dur.style.fontWeight = '900';
+            dur.style.color = '#b60e3d';
+            dur.textContent = fmt((m.clip && m.clip.duration_ms) || 0);
+            wrap.appendChild(btn);
+            wrap.appendChild(wave);
+            wrap.appendChild(dur);
+            btn.onclick = function () {
+                if (bubbleAudio) { bubbleAudio.pause(); bubbleAudio = null; }
+                sceneAudio.pause();
+                bubbleAudio = new Audio(m.clip.url);
+                bubbleAudio.play().catch(function () { toast('المقطع مش عايز يشتغل، جرّب تاني', 3000); });
+                btn.querySelector('span').textContent = 'pause';
+                bubbleAudio.ontimeupdate = function () {
+                    var f = bubbleAudio.duration ? bubbleAudio.currentTime / bubbleAudio.duration : 0;
+                    var bars = wave.children;
+                    var upto = Math.round(bars.length * f);
+                    for (var i = 0; i < bars.length; i++) bars[i].className = (i < upto) ? 'on' : '';
+                };
+                bubbleAudio.onended = function () { btn.querySelector('span').textContent = 'play_arrow'; };
+            };
+            return wrap;
+        }
+
+        /* ================= العد التنازلي ================= */
+        function handleCountdown() {
+            var c = S.countdown;
+            if (!c || c.nonce === lastCountdownNonce) return;
+            lastCountdownNonce = c.nonce;
+            if (S.clip) loadClip(S.clip);
+
+            var ov = $('countdown-overlay');
+            setTimeout(function () {
+                ov.classList.add('show');
+                var n = c.seconds || 3;
+                var left = n;
+                (function tick() {
+                    if (left <= 0) {
+                        ov.classList.remove('show');
+                        playSceneOnce();          // المشهد بيشتغل لوحده مرة واحدة
+                        return;
+                    }
+                    var el = $('count-number');
+                    el.textContent = left;
+                    el.style.animation = 'none';
+                    void el.offsetWidth;
+                    el.style.animation = 'pop 1s ease-out';
+                    left--;
+                    setTimeout(tick, 1000);
+                })();
+            }, c.lead_ms || 900);
+        }
+
+        /* ================= نتيجة الجولة ================= */
+        function handleRoundResult() {
+            var r = S.last_result;
+            var ov = $('round-overlay');
+            if (S.phase !== 'round_end' || !r) { ov.classList.remove('show'); return; }
+            var key = r.round_no + ':' + r.winner + ':' + r.reason;
+            if (key !== lastResultKey) {
+                lastResultKey = key;
+                var iWon = (r.winner === me);
+                $('round-over-title').textContent = iWon ? 'الجولة ليك! 🎉' : 'الجولة للخصم 😅';
+                $('round-over-who').textContent = r.reason === 'correct'
+                    ? ('خمّن صح: ' + r.winner) : ('الحكم أنهى الجولة: ' + r.winner);
+                $('round-over-score').textContent = 'أنا ' + (r.scores[me] || 0) + ' - الخصم ' +
+                    (r.scores[(S.players || []).filter(function (p) { return p !== me; })[0]] || 0);
+                $('round-over-next').textContent = (S.round_no >= S.rounds_total)
+                    ? 'بنحسب النتيجة النهائية...' : 'الجولة الجاية بتبدأ...';
+                if (iWon) confetti({ particleCount: 90, spread: 70, origin: { y: .6 } });
+                else { document.body.classList.add('shake-effect'); setTimeout(function () { document.body.classList.remove('shake-effect'); }, 500); }
+            }
+            ov.classList.add('show');
+        }
+
+        /* ================= نهاية المباراة ================= */
+        function handleGameOver() {
+            if (S.phase !== 'game_over' || gameOverShown) return;
+            gameOverShown = true;
+            var win = (S.winner === me);
+            var opp = (S.players || []).filter(function (p) { return p !== me; })[0] || 'الخصم';
+            showScreen('result-screen');
+            $('winner-title').textContent = win ? 'مبروك يا بطل! 🏆' : (S.winner ? 'حظ أوفر المرة الجاية 😢' : 'تعادل!');
+            $('winner-title').style.color = win ? '#2ecc71' : (S.winner ? '#f44336' : '#d81b60');
+            $('final-score').textContent = 'أنا ' + (S.scores[me] || 0) + ' - ' + opp + ' ' + (S.scores[opp] || 0);
+            $('rounds-won').textContent = (S.scores[me] || 0) + ' من ' + S.round_no;
+            if (win) confetti({ particleCount: 200, spread: 95, origin: { y: .6 } });
+            else { document.body.classList.add('shake-effect'); setTimeout(function () { document.body.classList.remove('shake-effect'); }, 500); }
+        }
+
+        /* ================= التسجيل ================= */
+        var recording = false;
+        var recMode = null;          // scene | guess
+        var recStartedAt = 0;
+        var recTimer = null;
+        var recorder = null;
+        var recStream = null;
+        var recChunks = [];
+        var uploading = false;
+        var MAX_SCENE_MS = 60000;    // أقصى طول لمشهد مسجل
+        var MAX_GUESS_MS = 30000;    // أقصى طول لتخمين صوتي
+        var MAX_BYTES = 12 * 1024 * 1024;
+
+        function recElapsed() { return recording ? (Date.now() - recStartedAt) : 0; }
+
+        function micSupported() {
+            return !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+        }
+
+        function secureOk() {
+            return window.isSecureContext || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+        }
+
+        function pickMime() {
+            var list = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+            for (var i = 0; i < list.length; i++) {
+                try {
+                    if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(list[i])) return list[i];
+                } catch (e) { }
+            }
+            return '';
+        }
+
+        function startSceneRecord() {
+            if (!S || S.phase !== 'record' || me !== S.judge) { toast('مش وقت التسجيل'); return; }
+            startRecord('scene');
+        }
+
+        function toggleGuessRecord() {
+            if (recording && recMode === 'guess') { stopRecord(); return; }
+            if (!S || S.phase !== 'guess' || me !== S.guesser) { toast('مش وقت التخمين'); return; }
+            startRecord('guess');
+        }
+
+        function startRecord(mode) {
+            if (!micSupported()) { toast('المتصفح ده مش بيسجل صوت. جرّب كروم أو سفاري.', 5000); return; }
+            if (!secureOk()) { toast('التسجيل شغال على لينك https بس', 5000); return; }
+            if (recording || uploading) return;
+
+            recMode = mode;
+            navigator.mediaDevices.getUserMedia({
+                audio: {
+                    echoCancellation: false,     // بنسجل مشهد من سماعة/تلفزيون: منقفلش فلتر الصدى
+                    noiseSuppression: false,
+                    autoGainControl: true
+                },
+                video: false
+            }).then(function (stream) {
+                recStream = stream;
+                var mime = pickMime();
+                try {
+                    recorder = mime ? new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 128000 })
+                        : new MediaRecorder(stream);
+                } catch (e) {
+                    recorder = new MediaRecorder(stream);
+                }
+                recChunks = [];
+                recorder.ondataavailable = function (ev) { if (ev.data && ev.data.size) recChunks.push(ev.data); };
+                recorder.onstop = function () { finishRecord(); };
+                recorder.start();
+                recording = true;
+                recStartedAt = Date.now();
+                recTimer = setInterval(function () {
+                    var el = recElapsed();
+                    var limit = (recMode === 'scene') ? MAX_SCENE_MS : MAX_GUESS_MS;
+                    if (el >= limit) stopRecord();
+                    else if (S) render();
+                }, 500);
+                if (S) render();
+            }).catch(function (err) {
+                var name = (err && err.name) || '';
+                if (name === 'NotAllowedError' || name === 'SecurityError')
+                    toast('المتصفح رفض المايك. دوس على علامة القفل جنب اللينك وفعّل المايك وجرّب تاني', 6000);
+                else if (name === 'NotFoundError' || name === 'OverconstrainedError')
+                    toast('مفيش مايك على الجهاز ده', 5000);
+                else
+                    toast('المايك مش عايز يشتغل، جرّب تاني', 5000);
+            });
+        }
+
+        function stopRecord() {
+            if (!recording || !recorder) return;
+            recording = false;
+            if (recTimer) { clearInterval(recTimer); recTimer = null; }
+            try { recorder.stop(); } catch (e) { }
+        }
+
+        function releaseStream() {
+            if (recStream) {
+                recStream.getTracks().forEach(function (t) { t.stop(); });
+                recStream = null;
+            }
+        }
+
+        function finishRecord() {
+            var duration = Date.now() - recStartedAt;
+            releaseStream();
+            var type = (recorder && recorder.mimeType) || 'audio/webm';
+            var blob = new Blob(recChunks, { type: type });
+            recChunks = [];
+            var mode = recMode;
+            recMode = null;
+            if (!blob.size) { toast('المقطع مطلعش فاضي، جرّب تاني'); if (S) render(); return; }
+            if (blob.size > MAX_BYTES) { toast('المقطع كبير أوي', 4000); if (S) render(); return; }
+            upload(blob, mode, duration).catch(function (err) {
+                toast('المقطع مطلعش للسيرفر: ' + (err && err.message ? err.message : 'جرّب تاني'), 5000);
+            }).then(function () { if (S) render(); });
+        }
+
+        function upload(blob, kind, durationMs) {
+            uploading = true;
+            var fd = new FormData();
+            var ext = blob.type.indexOf('mp4') >= 0 ? 'm4a' : 'webm';
+            fd.append('file', blob, 'clip.' + ext);
+            fd.append('sender', me);
+            fd.append('duration_ms', String(Math.round(durationMs || 0)));
+            fd.append('kind', kind);
+            return fetch('/rooms/' + encodeURIComponent(roomId) + '/clips', { method: 'POST', body: fd })
+                .then(function (res) {
+                    uploading = false;
+                    if (!res.ok) {
+                        return res.text().then(function (t) { throw new Error(t || ('خطأ ' + res.status)); });
+                    }
+                    return res.json();
+                }).catch(function (e) { uploading = false; throw e; });
+        }
+
+        /* ---------- رفع تسجيل موجود ---------- */
+        function pickFile() {
+            if (!S || S.phase !== 'record' || me !== S.judge) { toast('مش وقت رفع المشهد'); return; }
+            var input = document.getElementById('file-input');
+            if (!input) {
+                input = document.createElement('input');
+                input.type = 'file';
+                input.id = 'file-input';
+                input.accept = 'audio/*,.m4a,.mp3,.wav,.ogg,.opus,.aac,.amr,.3gp';
+                input.style.display = 'none';
+                document.body.appendChild(input);
+            }
+            input.value = '';
+            input.onchange = function () { onFilePicked(input.files && input.files[0]); };
+            input.click();
+        }
+
+        function onFilePicked(file) {
+            if (!file) return;
+            if (file.size > MAX_BYTES) { toast('الملف أكبر من ١٢ ميجا', 4000); return; }
+            var probe = new Audio();
+            var url = URL.createObjectURL(file);
+            var done = false;
+            var send = function (dur) {
+                if (done) return;
+                done = true;
+                URL.revokeObjectURL(url);
+                toast('بنرفع الملف...', 2500);
+                upload(file, 'scene', dur).catch(function (e) {
+                    toast('الملف مطلعش: ' + (e && e.message ? e.message : 'جرّب تاني'), 5000);
+                }).then(function () { if (S) render(); });
+            };
+            probe.preload = 'metadata';
+            probe.onloadedmetadata = function () { send((probe.duration || 0) * 1000); };
+            probe.onerror = function () { send(0); };
+            probe.src = url;
+            setTimeout(function () { send((probe.duration || 0) * 1000); }, 2500);
+        }
+
+        /* ================= اللعب ================= */
+        function tapReady() {
+            if (!S || S.phase !== 'record') return;
+            if (me === S.judge && !S.clip) { toast('سجل المشهد الأول', 3000); return; }
+            unlockAudio();
+            ws.send(JSON.stringify({ type: 'ready' }));
+            $('ready-btn').disabled = true;
+        }
+
+        // فتح الصوت بعد أي دوسة، عشان المشهد يشتغل لوحده بعد العد
+        function unlockAudio() {
+            try {
+                var a = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAAAAA=');
+                a.volume = 0.01;
+                a.play().catch(function () { });
+            } catch (e) { }
+        }
+
+        function sendGuess() {
+            if (!S || S.phase !== 'guess' || me !== S.guesser) return;
+            var input = $('guess-input');
+            var text = (input.value || '').trim();
+            if (!text) return;
+            ws.send(JSON.stringify({ type: 'guess', text: text }));
+            input.value = '';
+        }
+
+        function verdict(v) {
+            if (!S || S.phase !== 'guess' || me !== S.judge) return;
+            ws.send(JSON.stringify({ type: 'verdict', verdict: v }));
+            var btns = $('judge-actions').querySelectorAll('button');
+            for (var i = 0; i < btns.length; i++) btns[i].disabled = true;
+            setTimeout(function () {
+                var b = $('judge-actions').querySelectorAll('button');
+                for (var j = 0; j < b.length; j++) b[j].disabled = false;
+            }, 1200);
+        }
+
+        /* ================= الإعدادات ================= */
+        function fillSettings() {
+            $('room-code-display').textContent = roomId || '---';
+            if (!S) return;
+            var opp = (S.players || []).filter(function (p) { return p !== me; })[0];
+            $('opponent-name-display').textContent = opp || 'غير معروف';
+            var st = $('opponent-status-display');
+            if (!opp) { st.textContent = 'في الانتظار...'; st.style.color = '#d97706'; }
+            else if (S.online && S.online[opp]) { st.textContent = 'متصل الآن 🟢'; st.style.color = '#2ecc71'; }
+            else { st.textContent = 'فصل... 🔴'; st.style.color = '#e74c3c'; }
+        }
+
+        function copyRoomCode() {
+            if (!roomId) return;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(roomId).then(function () { toast('اتنسخ: ' + roomId); });
+            } else {
+                toast('كود الغرفة: ' + roomId, 5000);
+            }
+        }
+
+        function withdrawGame() {
+            if (confirm('متأكد إنك عايز تنسحب من المباراة؟')) {
+                if (ws) ws.close();
+                location.reload();
+            }
+        }
+
+        /* ================= التهيئة ================= */
+        $('guess-input').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); sendGuess(); }
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                var mods = document.querySelectorAll('.modal-overlay.show');
+                for (var i = 0; i < mods.length; i++) mods[i].classList.remove('show');
+            }
+        });
+
+        window.addEventListener('beforeunload', function () { if (ws) ws.close(); });
+    </script>
+</body>
+
+</html>
